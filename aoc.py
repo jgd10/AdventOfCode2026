@@ -4,8 +4,21 @@ from dataclasses import dataclass
 from enum import Enum
 from functools import wraps
 from time import time
-from unittest import case
+from PIL import Image
+from pathlib import Path
 
+
+def create_gif_from_images(images: list[Path], fname: str = "animation.gif",
+                           duration: int = 500, loop: int = 0):
+    frames = [Image.open(f).convert("RGB") for f in images]
+
+    frames[0].save(
+        fname,
+        save_all=True,
+        append_images=frames[1:],
+        duration=duration,  # 500 ms = 0.5 seconds
+        loop=loop          # Loop indefinitely
+    )
 
 def chunk_list(lst, n):
     """Yield successive n-sized chunks from lst."""
