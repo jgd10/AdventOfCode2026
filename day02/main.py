@@ -1,7 +1,7 @@
 from collections import deque, Counter
 from pathlib import Path
 
-from aoc import InputType, parse_file, create_gif_from_images
+from aoc import InputType, parse_file, create_mp4_from_images
 import paintbychar as pbc
 import matplotlib.pyplot as plt
 
@@ -105,8 +105,8 @@ if __name__ == "__main__":
                     InputType.INPUT]:
         print(f'Input: {example}')
         print(f'Part 1: {part1(example)}')
-        #print(f'Part 2: {part2(example)}')
+        print(f'Part 2: {part2(example)}')
 
-    images = sorted(Path('./dataviz').glob('visualization_InputType.INPUT_*.png'))
-    create_gif_from_images(images, './dataviz/day03_part1.gif',
-                           duration=50)
+    #images = sorted(Path('./dataviz').glob('visualization_InputType.INPUT_*.png'))
+    #create_mp4_from_images(images, './dataviz/day02_part1.mp4',
+    #                       duration=10)

@@ -6,12 +6,14 @@ from functools import wraps
 from time import time
 from PIL import Image
 from pathlib import Path
+import imageio.v2 as imageio
+import numpy as np
 
 
 def create_gif_from_images(images: list[Path], fname: str = "animation.gif",
-                           duration: int = 500, loop: int = 0):
+                           duration: int = 100, loop: int = 0):
     frames = [Image.open(f).convert("RGB") for f in images]
-
+    print(f'Creating GIF with {len(frames)} frames, duration={duration} ms, loop={loop}')
     frames[0].save(
         fname,
         save_all=True,
@@ -19,6 +21,41 @@ def create_gif_from_images(images: list[Path], fname: str = "animation.gif",
         duration=duration,  # 500 ms = 0.5 seconds
         loop=loop          # Loop indefinitely
     )
+    with Image.open(fname) as gif:
+        print("Frames:", gif.n_frames)
+        for i in range(min(10, gif.n_frames)):
+            gif.seek(i)
+            print(f"Frame {i}: {gif.info.get('duration')} ms")
+
+
+def create_mp4_from_images(
+    images: list[Path],
+    fname: str = "animation.mp4",
+    duration: int = 200
+):
+    if not images:
+        raise ValueError("No images provided")
+    if duration <= 0:
+        raise ValueError("duration must be positive")
+
+    fps = 1000 / duration
+
+    print(f"Creating MP4 with {len(images)} frames, FPS={fps:.2f}")
+
+    with imageio.get_writer(
+            fname,
+            fps=fps,
+            codec="libx264",
+            pixelformat="yuv420p",
+            quality=10,
+            macro_block_size=2
+        ) as writer:
+        for image in images:
+            with Image.open(image) as img:
+                frame = np.asarray(img.convert("RGB"))
+                writer.append_data(frame)
+
+    print(f"Saved MP4: {fname}")
 
 def chunk_list(lst, n):
     """Yield successive n-sized chunks from lst."""
