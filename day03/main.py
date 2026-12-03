@@ -92,6 +92,12 @@ def part2(input_: InputType) -> int:
         figsize=(width / dpi, height / dpi),
         dpi=dpi
     )
+    ax.axis('off')
+
+    ax.imshow(img, extent=(0, imax, jmax, 0), origin='upper')
+    ax.set_xlim(imax, 0)
+    ax.set_ylim(0, jmax)
+    fig.tight_layout()
     for point in points:
         for other in points:
             if point == other:
@@ -114,23 +120,21 @@ def part2(input_: InputType) -> int:
                             continue
                         squares += 1
                         squares_found.add((point, other, corner_a, corner_b))
-                        field = build_field(imax, jmax, points, notable={point, other, corner_a, corner_b})
-                        img = pbc.string_to_image(field,
-                                                  value_colors={'.': (0,0,0),
-                                                                '#': AOC_GREEN_RGB,
-                                                                '*': AOC_GOLD_RGB},
-                                                  background_color=AOC_BLUE_RGB,
-                                                  render_style=pbc.RenderStyle.COLORED_TEXT)
-                        ax.axis('off')
-                        ax.imshow(img, extent=(0, imax, jmax, 0), origin='upper')
-                        ax.plot([point.x+.5, other.x+.5, corner_b.x+.5, corner_a.x+.5, point.x+.5],
+                        #field = build_field(imax, jmax, points, notable={point, other, corner_a, corner_b})
+                        #img = pbc.string_to_image(field,
+                        #                          value_colors={'.': (0,0,0),
+                        #                                        '#': AOC_GREEN_RGB,
+                        #                                        '*': AOC_GOLD_RGB},
+                        #                          background_color=AOC_BLUE_RGB,
+                        #                          render_style=pbc.RenderStyle.COLORED_TEXT)
+
+                        line, = ax.plot([point.x+.5, other.x+.5, corner_b.x+.5, corner_a.x+.5, point.x+.5],
                                 [point.y+.5, other.y+.5, corner_b.y+.5, corner_a.y+.5, point.y+.5],
-                                color=AOC_GOLD_HEX, linewidth=1)
-                        ax.set_xlim(imax, 0)
-                        ax.set_ylim(0, jmax)
-                        fig.tight_layout()
+                                color=AOC_GOLD_HEX, linewidth=2)
                         fig.savefig(f"dataviz/part2_square_{squares:04}.png", dpi=100)
-                        ax.cla()
+                        print(f'saved dataviz/part2_square_{squares:04}.png')
+                        line.remove()
+                        #ax.cla()
     return squares
 
 
