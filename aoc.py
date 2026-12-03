@@ -10,6 +10,14 @@ import imageio.v2 as imageio
 import numpy as np
 
 
+AOC_BLUE_RGB = (15, 15, 35)
+AOC_BLUE_HEX = '#0f0f23'
+AOC_GOLD_RGB = (255, 255, 100)
+AOC_GOLD_HEX = '#ffff64'
+AOC_GREEN_RGB = (0, 153, 0)
+AOC_GREEN_HEX = '#009900'
+
+
 def create_gif_from_images(images: list[Path], fname: str = "animation.gif",
                            duration: int = 100, loop: int = 0):
     frames = [Image.open(f).convert("RGB") for f in images]
@@ -115,6 +123,10 @@ class InputType(Enum):
     EXAMPLE2 = 2,
     EXAMPLE3 = 3,
     EXAMPLE4 = 4,
+    EXAMPLE5 = 5,
+    EXAMPLE6 = 6,
+    EXAMPLE7 = 7,
+    EXAMPLE8 = 8,
 
 
 class Direction(Enum):
@@ -228,6 +240,14 @@ def parse_file(input_type: InputType):
             filepath = './example3.txt'
         case InputType.EXAMPLE4:
             filepath = './example4.txt'
+        case InputType.EXAMPLE5:
+            filepath = './example5.txt'
+        case InputType.EXAMPLE6:
+            filepath = './example6.txt'
+        case InputType.EXAMPLE7:
+            filepath = './example7.txt'
+        case InputType.EXAMPLE8:
+            filepath = './example8.txt'
         case _:
             raise ValueError
 
@@ -322,6 +342,12 @@ class Vector:
 
     def area(self):
         return abs(self.x * self.y)
+
+    def length_squared(self):
+        return self.x * self.x + self.y * self.y
+
+    def length(self):
+        return math.sqrt(self.length_squared())
 
     def rectangle_area(self, other: 'Vector') -> int:
         delta_x = abs(self.x - other.x) + 1
