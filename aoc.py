@@ -16,6 +16,13 @@ AOC_GOLD_RGB = (255, 255, 100)
 AOC_GOLD_HEX = '#ffff64'
 AOC_GREEN_RGB = (0, 153, 0)
 AOC_GREEN_HEX = '#009900'
+RED = (160, 65, 65)
+ORANGE = (175, 105, 50)
+YELLOW = (165, 145, 65)
+GREEN = (75, 135, 85)
+BLUE = (65, 105, 155)
+VIOLET = (115, 75, 145)
+GRAY = (105, 110, 115)
 
 
 def create_gif_from_images(images: list[Path], fname: str = "animation.gif",
@@ -65,10 +72,17 @@ def create_mp4_from_images(
 
     print(f"Saved MP4: {fname}")
 
+
 def chunk_list(lst, n):
     """Yield successive n-sized chunks from lst."""
     for i in range(0, len(lst), n):
         yield lst[i:i + n]
+
+
+def chunk_string(s, n):
+    """Yield successive n-sized chunks from s."""
+    for i in range(0, len(s), n):
+        yield s[i:i + n]
 
 
 def chunk_pairs(lst):

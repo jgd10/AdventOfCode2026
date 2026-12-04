@@ -1,8 +1,10 @@
 import re
-from aoc import InputType, parse_file, chunk_string, chunk_list
+from aoc import (InputType, parse_file, chunk_string, chunk_list, timer,
+                 RED, ORANGE, YELLOW, GREEN, BLUE, VIOLET, GRAY, AOC_BLUE_RGB)
 from fnmatch import fnmatchcase
 from itertools import product, chain
 import functools
+import paintbychar as pbc
 
 
 
@@ -41,6 +43,7 @@ def check_command_for_block(block: str, count: int) -> int:
 
 
 def find_minimum_command_for_barcode(block: str) -> int:
+    rows = []
     count = 0
     for b in block:
         count += 1
@@ -51,7 +54,18 @@ def find_minimum_command_for_barcode(block: str) -> int:
     old_count = 0
     while count != old_count:
         old_count = count
+        rows.append(block[:count])
         count = check_command_for_block(block, count)
+    field = '\n'.join(rows)
+    img = pbc.string_to_image(field, value_colors={'r': RED,
+                                                   'o': ORANGE,
+                                                   'y': YELLOW,
+                                                   'g': GREEN,
+                                                   'b': BLUE,
+                                                   'v': VIOLET,
+                                                   '?': AOC_BLUE_RGB},
+                              background_color=AOC_BLUE_RGB)
+    pbc.save_image(img, 'dataviz/field.png')
     return count
 
 
@@ -108,6 +122,7 @@ def find_minimum_for_barcode(barcode: str) -> int:
     return gaps + counter
 
 
+@timer()
 def part1(input_: InputType) -> int:
     data = parse_file(input_)
     counter = 0
@@ -118,6 +133,7 @@ def part1(input_: InputType) -> int:
     return counter
 
 
+@timer()
 def part2(input_: InputType) -> int:
     data = parse_file(input_)
     barcode = ''.join(data)
