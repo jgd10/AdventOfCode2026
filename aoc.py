@@ -10,6 +10,9 @@ import imageio.v2 as imageio
 import numpy as np
 from itertools import chain, product
 from typing import Iterable, Any
+from pyvis.network import Network as PVNetwork
+import networkx as nx
+
 
 AOC_BLUE_RGB = (15, 15, 35)
 AOC_BLUE_HEX = '#0f0f23'
@@ -24,6 +27,15 @@ GREEN = (75, 135, 85)
 BLUE = (65, 105, 155)
 VIOLET = (115, 75, 145)
 GRAY = (105, 110, 115)
+
+
+def visualise_network(network: nx.Graph):
+    nt = PVNetwork(height='750px', width='100%',
+                   select_menu = True,
+                   filter_menu = True)
+    nt.show_buttons(filter_=["physics"])
+    nt.from_nx(network)
+    nt.show('nx.html', notebook=False)
 
 
 def generate_combinations_up_to_n(c: Iterable[Any], n: int):
@@ -189,6 +201,7 @@ class Direction(Enum):
 class Point:
     x: int
     y: int
+    id: int = 0
 
     def diff(self, other: 'Point'):
         return Point(self.x - other.x, self.y - other.y)
