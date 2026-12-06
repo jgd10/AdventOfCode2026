@@ -8,7 +8,8 @@ from PIL import Image
 from pathlib import Path
 import imageio.v2 as imageio
 import numpy as np
-
+from itertools import chain, product
+from typing import Iterable, Any
 
 AOC_BLUE_RGB = (15, 15, 35)
 AOC_BLUE_HEX = '#0f0f23'
@@ -23,6 +24,14 @@ GREEN = (75, 135, 85)
 BLUE = (65, 105, 155)
 VIOLET = (115, 75, 145)
 GRAY = (105, 110, 115)
+
+
+def generate_combinations_up_to_n(c: Iterable[Any], n: int):
+    """Generate all combinations of elements in c up to length n."""
+    for i in range(1, n + 1):
+        yield from chain.from_iterable(
+            product(c, repeat=r) for r in range(1, i + 1)
+        )
 
 
 def create_gif_from_images(images: list[Path], fname: str = "animation.gif",
