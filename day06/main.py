@@ -1,7 +1,5 @@
-from dataclasses import dataclass
-from aoc import InputType, parse_file, visualise_network, Point
+from aoc import InputType, parse_file, Point
 import networkx as nx
-import matplotlib.pyplot as plt
 
 
 def connections_in_row(row: str, connections: dict[int, set[int]]) -> dict[int, set[int]]:
