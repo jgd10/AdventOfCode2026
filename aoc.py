@@ -58,8 +58,9 @@ def create_gif_from_images(images: list[Path], fname: str = "animation.gif",
         loop=loop          # Loop indefinitely
     )
     with Image.open(fname) as gif:
-        print("Frames:", gif.n_frames)
-        for i in range(min(10, gif.n_frames)):
+        frame_count = getattr(gif, "n_frames", 1)
+        print("Frames:", frame_count)
+        for i in range(min(10, frame_count)):
             gif.seek(i)
             print(f"Frame {i}: {gif.info.get('duration')} ms")
 
@@ -78,18 +79,21 @@ def create_mp4_from_images(
 
     print(f"Creating MP4 with {len(images)} frames, FPS={fps:.2f}")
 
-    with imageio.get_writer(
-            fname,
-            fps=fps,
-            codec="libx264",
-            pixelformat="yuv420p",
-            quality=10,
-            macro_block_size=2
-        ) as writer:
+    writer = imageio.get_writer(
+        fname,
+        fps=fps,
+        codec="libx264",
+        pixelformat="yuv420p",
+        quality=10,
+        macro_block_size=2
+    )
+    try:
         for image in images:
             with Image.open(image) as img:
                 frame = np.asarray(img.convert("RGB"))
                 writer.append_data(frame)
+    finally:
+        writer.close()
 
     print(f"Saved MP4: {fname}")
 
