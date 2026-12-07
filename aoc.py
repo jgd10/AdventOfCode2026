@@ -377,8 +377,16 @@ class Vector:
     y: int
 
     @classmethod
+    def from_str(cls, string: str):
+        nums = string.split(',')
+        return cls(int(nums[0]), int(nums[1]))
+
+    @classmethod
     def zero(cls):
         return cls(0, 0)
+
+    def as_string(self):
+        return f'{self.x},{self.y}'
 
     def area(self):
         return abs(self.x * self.y)
@@ -439,6 +447,9 @@ class Vector:
         else:
             return Vector(math.gcd(self.x, other.x),
                           math.gcd(self.y, other.y))
+
+    def midpoint_between(self, other: 'Vector') -> 'Vector':
+        return Vector((self.x + other.x) // 2, (self.y + other.y) // 2)
 
 
 def visualise(points: dict[Point, str], filepath: pathlib.Path = None,
