@@ -229,3 +229,5 @@ input.txt
 *.png
 *.jpg
 *.zip
+*.mp4
+./dataviz/

@@ -2,8 +2,9 @@ from itertools import combinations, permutations
 from typing import Any
 import paintbychar as pbc
 import matplotlib.pyplot as plt
+from pathlib import Path
 from aoc import InputType, parse_file, Vector, timer, AOC_GREEN_RGB, \
-    AOC_GOLD_RGB, AOC_BLUE_RGB, AOC_GOLD_HEX
+    AOC_GOLD_RGB, AOC_BLUE_RGB, AOC_GOLD_HEX, create_mp4_from_images
 
 
 @timer()
@@ -140,8 +141,11 @@ def part2(input_: InputType) -> int:
 
 
 if __name__ == "__main__":
-    for input_type in [InputType.INPUT]:
-        print(f'Input type: {input_type.name}')
-        print(f'Part 1: {part1(input_type)}')
-        print(f'Part 2: {part2(input_type)}')
+    images = list(Path('./dataviz').glob('*.png'))
+    create_mp4_from_images(images, './dataviz/day3part2.mp4',
+                           duration=30)
+    #for input_type in [InputType.INPUT]:
+    #    print(f'Input type: {input_type.name}')
+    #    print(f'Part 1: {part1(input_type)}')
+    #    print(f'Part 2: {part2(input_type)}')
 
