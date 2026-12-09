@@ -100,7 +100,7 @@ def visualise(seed: str):
         string = create_password_clever(seed, j, 100)
         lines = [string]*100
         data = '\n'.join(lines)
-        values = pbc.get_colormap_dict('viridis')
+        values = pbc.get_colormap_dict('plasma')
         img = pbc.string_to_image(data, value_colors=values)
         pbc.save_image(img,
                        f'./dataviz/day08_visualisation_{j:04}.png')
