@@ -277,12 +277,14 @@ def identify_open_clusters(board: dict[Point, Connector]) -> list[set[Point]]:
 
 def identify_connections_into_clusters(board: dict[Point, Connector], clusters: list[set[Point]]) -> dict[int, set[Point]]:
     cluster_connections = {}
+    board_points = set(board.keys())
     for cluster_id, cluster in enumerate(clusters):
         connections = []
         for p in cluster:
-            for n in p.immediate_neighbors:
-                if n in board and board[n] not in [Connector.OPEN, Connector.BLOCKAGE]:
-                    connections.append(board[n])
+            ns = get_minimised_news_neighbors(board, p, board_points)
+            for n in ns:
+                if n == Connector.CONNECTION:
+                    connections.append(n)
         cluster_connections[cluster_id] = connections
     return cluster_connections
 
@@ -304,28 +306,34 @@ def populate_possible_connectors(board: dict[Point, Connector]) -> dict[Point, s
             continue
         minimised_news_connectors = get_minimised_news_neighbors(board, p, points)
         possible_connectors[p] = set()
-        for c in minimised_news_connectors:
-            match c:
-                case Connector.CONNECTION:
-                    possible_connectors[p].add(Connector.CONNECTION)
-                case Connector.OPEN:
-                    possible_connectors[p].add(Connector.CONNECTION)
-                case Connector.BLOCKAGE:
-                    possible_connectors[p].add(Connector.BLOCKAGE)
-                case _:
-                    raise ValueError
+        match minimised_news_connectors:
+            case [Connector.BLOCKAGE, Connector.OPEN, Connector.OPEN, Connector.CONNECTION]:
+                possible_connectors[p].extend([Connector.F, Connector.I7])
+            case [Connector.BLOCKAGE, Connector.OPEN, Connector.CONNECTION, Connector.OPEN]:
+                possible_connectors[p].extend([Connector.HORIZONTAL, Connector.I7])
+            case [Connector.BLOCKAGE, Connector.CONNECTION, Connector.OPEN, Connector.OPEN]:
+                possible_connectors[p].extend([Connector.HORIZONTAL, Connector.F])
+            # When the block is N/E/W/S there can be 2 connections, so we can
+            # have 2 possible connectors and 3 orientations. For example, if
+            # the block is N/E/W/S, we can have a L or J connector, and we can
+            # rotate it 3 times to get the other orientations.
+            # need to do this for the rest
+
+            case [Connector.OPEN, Connector.BLOCKAGE, Connector.OPEN, Connector.CONNECTION]:
+                possible_connectors[p].extend([Connector.VERTICAL, Connector.I7])
+            case [Connector.CONNECTION, Connector.OPEN, Connector.OPEN, Connector.CONNECTION]:
+                possible_connectors[p].extend([Connector.L, Connector.J])
     return possible_connectors
 
 
 def part2(input_: InputType) -> int:
     data = parse_file(input_)
     board = repair_board(data)
-    #print(visualise_board(board))
     clusters = identify_open_clusters(board)
     print(f'Identified {len(clusters)} open clusters.')
-    cluster_connections = identify_connections_into_clusters(board, clusters)
-    for cluster_id, connections in cluster_connections.items():
-        print(f'Cluster {cluster_id} has {len(connections)} connections: {connections}')
+    #cluster_connections = identify_connections_into_clusters(board, clusters)
+    #for cluster_id, connections in cluster_connections.items():
+    #    print(f'Cluster {cluster_id} has {len(connections)} connections: {connections}')
     #new_board = populate_additional_connectors(board)
     #print(visualise_board(board))
     return 0
