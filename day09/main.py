@@ -239,14 +239,16 @@ def visualise_board(board: dict[Point, Connector]) -> str:
                     raise ValueError(f'Unknown character: {p.id}')
         lines.append(line)
     field = '\n'.join(lines)
-    img = pbc.string_to_image(field, value_colors={'.': (255, 255, 255),
+    img = pbc.string_to_image(field, value_colors={'*': (255, 255, 255),
                                                    '#': (0, 0, 0),
                                                    '-': AOC_BLUE_RGB,
                                                    '|': AOC_BLUE_RGB,
                                                    '7': AOC_BLUE_RGB,
                                                    'F': AOC_BLUE_RGB,
                                                    'L': AOC_BLUE_RGB,
-                                                   'J': AOC_BLUE_RGB})
+                                                   'J': AOC_BLUE_RGB},
+                              render_style=pbc.RenderStyle.COLORED_CELLS_WITH_BACKGROUND_TEXT,
+                              background_color='gray')
     pbc.save_image(img, './dataviz/day09_part1_board.png')
     return field
 
@@ -254,6 +256,35 @@ def visualise_board(board: dict[Point, Connector]) -> str:
 def part1(input_: InputType) -> int:
     data = parse_file(input_)
     return board_cost(repair_board(data))
+
+
+def identify_open_clusters(board: dict[Point, Connector]) -> list[set[Point]]:
+    open_points = {p for p, c in board.items() if c == Connector.OPEN}
+    clusters = []
+    while open_points:
+        cluster = set()
+        to_visit = {open_points.pop()}
+        while to_visit:
+            p = to_visit.pop()
+            cluster.add(p)
+            for n in p.immediate_neighbors:
+                if n in open_points:
+                    to_visit.add(n)
+                    open_points.remove(n)
+        clusters.append(cluster)
+    return clusters
+
+
+def identify_connections_into_clusters(board: dict[Point, Connector], clusters: list[set[Point]]) -> dict[int, set[Point]]:
+    cluster_connections = {}
+    for cluster_id, cluster in enumerate(clusters):
+        connections = []
+        for p in cluster:
+            for n in p.immediate_neighbors:
+                if n in board and board[n] not in [Connector.OPEN, Connector.BLOCKAGE]:
+                    connections.append(board[n])
+        cluster_connections[cluster_id] = connections
+    return cluster_connections
 
 
 def repair_board(data: list[str]) -> dict[Point, Connector]:
@@ -289,14 +320,17 @@ def populate_possible_connectors(board: dict[Point, Connector]) -> dict[Point, s
 def part2(input_: InputType) -> int:
     data = parse_file(input_)
     board = repair_board(data)
-    print(visualise_board(board))
-    open_connectors = [p for p, c in board.items() if c == Connector.OPEN]
-    print(len(open_connectors))
+    #print(visualise_board(board))
+    clusters = identify_open_clusters(board)
+    print(f'Identified {len(clusters)} open clusters.')
+    cluster_connections = identify_connections_into_clusters(board, clusters)
+    for cluster_id, connections in cluster_connections.items():
+        print(f'Cluster {cluster_id} has {len(connections)} connections: {connections}')
     #new_board = populate_additional_connectors(board)
     #print(visualise_board(board))
     return 0
 
 
 if __name__ == "__main__":
-    print(f'Part 1: {part1(InputType.INPUT)}')
+    #print(f'Part 1: {part1(InputType.INPUT)}')
     print(f'Part 2: {part2(InputType.EXAMPLE2)}')
