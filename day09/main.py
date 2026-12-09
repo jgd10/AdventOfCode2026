@@ -1,8 +1,8 @@
-from dataclasses import dataclass
 from typing import Any
 
-from aoc import InputType, parse_file, Point, Direction
+from aoc import InputType, parse_file, Point, Direction, AOC_BLUE_RGB
 from enum import IntEnum
+import paintbychar as pbc
 
 
 class Connector(IntEnum):
@@ -78,14 +78,14 @@ def board_cost(board: dict[Point, Connector]) -> int:
 
 def infer_board_connectors(board: dict[Point, Connector]) -> dict[Point, Connector]:
     new_board = {}
-    board_points = set(board.keys())
+    points = set(board.keys())
     for p, connector in board.items():
         if connector != Connector.OPEN:
             new_board[p] = connector
             continue
         elif connector == Connector.OPEN:
             # Check neighbors
-            minimised_news_connectors = get_minimised_news_neighbors(board,p)
+            minimised_news_connectors = get_minimised_news_neighbors(board,p, points)
 
             match minimised_news_connectors:
                 # N - E - W - S
@@ -149,12 +149,11 @@ def infer_board_connectors(board: dict[Point, Connector]) -> dict[Point, Connect
     return new_board
 
 
-def get_minimised_news_neighbors(board: dict[Point, Connector], p: Point) -> list[
+def get_minimised_news_neighbors(board: dict[Point, Connector], p: Point, points) -> list[
     Any]:
-    board_points = set(board.keys())
     news_neighbors = p.points_in_directions(
         [Direction.N, Direction.E, Direction.W, Direction.S])
-    news_connectors = [board[n] if n in board_points else Connector.BLOCKAGE
+    news_connectors = [board[n] if n in points else Connector.BLOCKAGE
                        for n in news_neighbors]
 
     minimised_news_connectors = []
@@ -239,7 +238,17 @@ def visualise_board(board: dict[Point, Connector]) -> str:
                 case _:
                     raise ValueError(f'Unknown character: {p.id}')
         lines.append(line)
-    return '\n'.join(lines)
+    field = '\n'.join(lines)
+    img = pbc.string_to_image(field, value_colors={'.': (255, 255, 255),
+                                                   '#': (0, 0, 0),
+                                                   '-': AOC_BLUE_RGB,
+                                                   '|': AOC_BLUE_RGB,
+                                                   '7': AOC_BLUE_RGB,
+                                                   'F': AOC_BLUE_RGB,
+                                                   'L': AOC_BLUE_RGB,
+                                                   'J': AOC_BLUE_RGB})
+    pbc.save_image(img, './dataviz/day09_part1_board.png')
+    return field
 
 
 def part1(input_: InputType) -> int:
@@ -250,22 +259,44 @@ def part1(input_: InputType) -> int:
 def repair_board(data: list[str]) -> dict[Point, Connector]:
     board = build_board(data)
     new_board = infer_board_connectors(board)
-
     while new_board != board:
         board = new_board
         new_board = infer_board_connectors(board)
-    # print(visualise_board(new_board))
     return new_board
+
+
+def populate_possible_connectors(board: dict[Point, Connector]) -> dict[Point, set[Connector]]:
+    possible_connectors = {}
+    points = set(board.keys())
+    for p, connector in board.items():
+        if connector != Connector.OPEN:
+            continue
+        minimised_news_connectors = get_minimised_news_neighbors(board, p, points)
+        possible_connectors[p] = set()
+        for c in minimised_news_connectors:
+            match c:
+                case Connector.CONNECTION:
+                    possible_connectors[p].add(Connector.CONNECTION)
+                case Connector.OPEN:
+                    possible_connectors[p].add(Connector.CONNECTION)
+                case Connector.BLOCKAGE:
+                    possible_connectors[p].add(Connector.BLOCKAGE)
+                case _:
+                    raise ValueError
+    return possible_connectors
 
 
 def part2(input_: InputType) -> int:
     data = parse_file(input_)
     board = repair_board(data)
-    new_board = populate_additional_connectors(board)
-    print(visualise_board(new_board))
+    print(visualise_board(board))
+    open_connectors = [p for p, c in board.items() if c == Connector.OPEN]
+    print(len(open_connectors))
+    #new_board = populate_additional_connectors(board)
+    #print(visualise_board(board))
     return 0
 
 
 if __name__ == "__main__":
-    print(f'Part 1: {part1(InputType.EXAMPLE2)}')
+    print(f'Part 1: {part1(InputType.INPUT)}')
     print(f'Part 2: {part2(InputType.EXAMPLE2)}')
