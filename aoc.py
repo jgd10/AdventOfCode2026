@@ -227,6 +227,22 @@ class Point:
             case _:
                 raise ValueError
 
+    def points_in_directions(self, directions: Iterable[Direction]) -> list['Point']:
+        return [self.point_in_direction(direction) for direction in directions]
+
+    def direction_of(self, other: 'Point') -> Direction:
+        if self.x == other.x:
+            if self.y < other.y:
+                return Direction.S
+            elif self.y > other.y:
+                return Direction.N
+        elif self.y == other.y:
+            if self.x < other.x:
+                return Direction.E
+            elif self.x > other.x:
+                return Direction.W
+        raise ValueError(f'Points {self} and {other} are not aligned in a cardinal direction.')
+
     @property
     def size(self):
         return int(math.sqrt(self.x**2 + self.y**2))
@@ -237,6 +253,36 @@ class Point:
                 Point(self.x, self.y+1),
                 Point(self.x-1, self.y),
                 Point(self.x+1, self.y)}
+
+    @property
+    def east_west_neighbors(self):
+        return [Point(self.x-1, self.y),
+                Point(self.x+1, self.y)]
+
+    @property
+    def north_south_neighbors(self):
+        return [Point(self.x, self.y-1),
+                Point(self.x, self.y+1)]
+
+    @property
+    def south_west_neighbors(self):
+        return [Point(self.x, self.y+1),
+                Point(self.x-1, self.y)]
+
+    @property
+    def south_east_neighbors(self):
+        return [Point(self.x, self.y+1),
+                Point(self.x+1, self.y)]
+
+    @property
+    def north_west_neighbors(self):
+        return [Point(self.x, self.y-1),
+                Point(self.x-1, self.y)]
+
+    @property
+    def north_east_neighbors(self):
+        return [Point(self.x, self.y-1),
+                Point(self.x+1, self.y)]
 
     def immediate_neighbors_after(self, steps: int):
         if steps < 1:
