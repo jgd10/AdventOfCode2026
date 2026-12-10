@@ -5,7 +5,7 @@ from enum import IntEnum
 import paintbychar as pbc
 
 
-class Connector(IntEnum):
+class C(IntEnum):
     UNASSIGNED = 0
     HORIZONTAL = 1
     VERTICAL = 2
@@ -23,52 +23,52 @@ class Connector(IntEnum):
     X = 14
 
 
-def build_board(data: list[str]) -> dict[Point, Connector]:
+def build_board(data: list[str]) -> dict[Point, C]:
     board = {}
     for j, line in enumerate(data):
         for i, char in enumerate(line):
             p = Point(i, j)
             match char:
                 case '#':
-                    board[p] = Connector.BLOCKAGE
+                    board[p] = C.BLOCKAGE
                 case '.':
-                    board[p] = Connector.OPEN
+                    board[p] = C.OPEN
                 case '-':
-                    board[p] = Connector.HORIZONTAL
+                    board[p] = C.HORIZONTAL
                 case '|':
-                    board[p] = Connector.VERTICAL
+                    board[p] = C.VERTICAL
                 case 'F':
-                    board[p] = Connector.F
+                    board[p] = C.F
                 case 'L':
-                    board[p] = Connector.L
+                    board[p] = C.L
                 case 'J':
-                    board[p] = Connector.J
+                    board[p] = C.J
                 case '7':
-                    board[p] = Connector.I7
+                    board[p] = C.I7
                 case _:
                     raise ValueError(f'Unknown character: {char}')
     return board
 
 
-def board_cost(board: dict[Point, Connector]) -> int:
+def board_cost(board: dict[Point, C]) -> int:
     cost = 0
     for p, connector in board.items():
         match connector:
-            case Connector.BLOCKAGE:
+            case C.BLOCKAGE:
                 base = 0
-            case Connector.OPEN:
+            case C.OPEN:
                 base = 0
-            case Connector.HORIZONTAL:
+            case C.HORIZONTAL:
                 base = 3
-            case Connector.VERTICAL:
+            case C.VERTICAL:
                 base = 2
-            case Connector.F:
+            case C.F:
                 base = 5
-            case Connector.L:
+            case C.L:
                 base = 11
-            case Connector.J:
+            case C.J:
                 base = 13
-            case Connector.I7:
+            case C.I7:
                 base = 7
             case _:
                 raise ValueError(f'Unknown character: {p.id}')
@@ -76,84 +76,84 @@ def board_cost(board: dict[Point, Connector]) -> int:
     return cost
 
 
-def infer_board_connectors(board: dict[Point, Connector]) -> dict[Point, Connector]:
+def infer_board_connectors(board: dict[Point, C]) -> dict[Point, C]:
     new_board = {}
     points = set(board.keys())
     for p, connector in board.items():
-        if connector != Connector.OPEN:
+        if connector != C.OPEN:
             new_board[p] = connector
             continue
-        elif connector == Connector.OPEN:
+        elif connector == C.OPEN:
             # Check neighbors
             minimised_news_connectors = get_minimised_news_neighbors(board,p, points)
 
             match minimised_news_connectors:
                 # N - E - W - S
-                case [Connector.BLOCKAGE, Connector.CONNECTION, Connector.CONNECTION, Connector.BLOCKAGE] \
-                     | [Connector.OPEN, Connector.CONNECTION, Connector.CONNECTION, Connector.OPEN] \
-                     | [Connector.OPEN, Connector.CONNECTION, Connector.CONNECTION, Connector.BLOCKAGE] \
-                     | [Connector.BLOCKAGE, Connector.CONNECTION, Connector.CONNECTION, Connector.OPEN] \
-                     | [Connector.BLOCKAGE, Connector.OPEN, Connector.CONNECTION, Connector.BLOCKAGE] \
-                     | [Connector.BLOCKAGE, Connector.CONNECTION, Connector.OPEN, Connector.BLOCKAGE] \
-                     | [Connector.BLOCKAGE, Connector.OPEN, Connector.OPEN, Connector.BLOCKAGE] :
-                    new_board[p] = Connector.HORIZONTAL
+                case [C.BLOCKAGE, C.CONNECTION, C.CONNECTION, C.BLOCKAGE] \
+                     | [C.OPEN, C.CONNECTION, C.CONNECTION, C.OPEN] \
+                     | [C.OPEN, C.CONNECTION, C.CONNECTION, C.BLOCKAGE] \
+                     | [C.BLOCKAGE, C.CONNECTION, C.CONNECTION, C.OPEN] \
+                     | [C.BLOCKAGE, C.OPEN, C.CONNECTION, C.BLOCKAGE] \
+                     | [C.BLOCKAGE, C.CONNECTION, C.OPEN, C.BLOCKAGE] \
+                     | [C.BLOCKAGE, C.OPEN, C.OPEN, C.BLOCKAGE] :
+                    new_board[p] = C.HORIZONTAL
                     continue
-                case [Connector.CONNECTION, Connector.BLOCKAGE, Connector.BLOCKAGE, Connector.CONNECTION] \
-                     | [Connector.CONNECTION, Connector.OPEN, Connector.OPEN, Connector.CONNECTION] \
-                     | [Connector.CONNECTION, Connector.BLOCKAGE, Connector.OPEN, Connector.CONNECTION] \
-                     | [Connector.CONNECTION, Connector.OPEN, Connector.BLOCKAGE, Connector.CONNECTION] \
-                     | [Connector.OPEN, Connector.BLOCKAGE, Connector.BLOCKAGE, Connector.OPEN] \
-                     | [Connector.CONNECTION, Connector.BLOCKAGE, Connector.BLOCKAGE, Connector.OPEN]\
-                     | [Connector.OPEN, Connector.BLOCKAGE, Connector.BLOCKAGE, Connector.CONNECTION]:
-                    new_board[p] = Connector.VERTICAL
+                case [C.CONNECTION, C.BLOCKAGE, C.BLOCKAGE, C.CONNECTION] \
+                     | [C.CONNECTION, C.OPEN, C.OPEN, C.CONNECTION] \
+                     | [C.CONNECTION, C.BLOCKAGE, C.OPEN, C.CONNECTION] \
+                     | [C.CONNECTION, C.OPEN, C.BLOCKAGE, C.CONNECTION] \
+                     | [C.OPEN, C.BLOCKAGE, C.BLOCKAGE, C.OPEN] \
+                     | [C.CONNECTION, C.BLOCKAGE, C.BLOCKAGE, C.OPEN]\
+                     | [C.OPEN, C.BLOCKAGE, C.BLOCKAGE, C.CONNECTION]:
+                    new_board[p] = C.VERTICAL
                     continue
-                case [Connector.CONNECTION, Connector.CONNECTION, Connector.BLOCKAGE, Connector.BLOCKAGE] \
-                     | [Connector.CONNECTION, Connector.CONNECTION, Connector.OPEN, Connector.OPEN] \
-                     | [Connector.CONNECTION, Connector.CONNECTION, Connector.OPEN, Connector.BLOCKAGE] \
-                     | [Connector.CONNECTION, Connector.CONNECTION, Connector.BLOCKAGE, Connector.OPEN]\
-                     | [Connector.OPEN, Connector.CONNECTION, Connector.BLOCKAGE, Connector.BLOCKAGE] \
-                     | [Connector.CONNECTION, Connector.OPEN, Connector.BLOCKAGE, Connector.BLOCKAGE] \
-                     | [Connector.OPEN, Connector.OPEN, Connector.BLOCKAGE, Connector.BLOCKAGE]:
-                    new_board[p] = Connector.L
+                case [C.CONNECTION, C.CONNECTION, C.BLOCKAGE, C.BLOCKAGE] \
+                     | [C.CONNECTION, C.CONNECTION, C.OPEN, C.OPEN] \
+                     | [C.CONNECTION, C.CONNECTION, C.OPEN, C.BLOCKAGE] \
+                     | [C.CONNECTION, C.CONNECTION, C.BLOCKAGE, C.OPEN]\
+                     | [C.OPEN, C.CONNECTION, C.BLOCKAGE, C.BLOCKAGE] \
+                     | [C.CONNECTION, C.OPEN, C.BLOCKAGE, C.BLOCKAGE] \
+                     | [C.OPEN, C.OPEN, C.BLOCKAGE, C.BLOCKAGE]:
+                    new_board[p] = C.L
                     continue
-                case [Connector.CONNECTION, Connector.BLOCKAGE, Connector.CONNECTION, Connector.BLOCKAGE] \
-                     | [Connector.CONNECTION, Connector.OPEN, Connector.CONNECTION, Connector.OPEN] \
-                     | [Connector.CONNECTION, Connector.BLOCKAGE, Connector.CONNECTION, Connector.OPEN] \
-                     | [Connector.CONNECTION, Connector.OPEN, Connector.CONNECTION, Connector.BLOCKAGE] \
-                     | [Connector.CONNECTION, Connector.BLOCKAGE, Connector.OPEN, Connector.BLOCKAGE]\
-                     | [Connector.OPEN, Connector.BLOCKAGE, Connector.CONNECTION, Connector.BLOCKAGE]\
-                     | [Connector.OPEN, Connector.BLOCKAGE, Connector.OPEN, Connector.BLOCKAGE]:
-                    new_board[p] = Connector.J
+                case [C.CONNECTION, C.BLOCKAGE, C.CONNECTION, C.BLOCKAGE] \
+                     | [C.CONNECTION, C.OPEN, C.CONNECTION, C.OPEN] \
+                     | [C.CONNECTION, C.BLOCKAGE, C.CONNECTION, C.OPEN] \
+                     | [C.CONNECTION, C.OPEN, C.CONNECTION, C.BLOCKAGE] \
+                     | [C.CONNECTION, C.BLOCKAGE, C.OPEN, C.BLOCKAGE]\
+                     | [C.OPEN, C.BLOCKAGE, C.CONNECTION, C.BLOCKAGE]\
+                     | [C.OPEN, C.BLOCKAGE, C.OPEN, C.BLOCKAGE]:
+                    new_board[p] = C.J
                     continue
-                case [Connector.BLOCKAGE, Connector.CONNECTION, Connector.BLOCKAGE, Connector.CONNECTION] \
-                     | [Connector.OPEN, Connector.CONNECTION, Connector.OPEN, Connector.CONNECTION] \
-                     | [Connector.BLOCKAGE, Connector.CONNECTION, Connector.OPEN, Connector.CONNECTION] \
-                     | [Connector.OPEN, Connector.CONNECTION, Connector.BLOCKAGE, Connector.CONNECTION] \
-                     | [Connector.BLOCKAGE, Connector.OPEN, Connector.BLOCKAGE, Connector.CONNECTION] \
-                     | [Connector.BLOCKAGE, Connector.CONNECTION, Connector.BLOCKAGE, Connector.OPEN] \
-                     | [Connector.BLOCKAGE, Connector.OPEN, Connector.BLOCKAGE, Connector.OPEN]:
-                    new_board[p] = Connector.F
+                case [C.BLOCKAGE, C.CONNECTION, C.BLOCKAGE, C.CONNECTION] \
+                     | [C.OPEN, C.CONNECTION, C.OPEN, C.CONNECTION] \
+                     | [C.BLOCKAGE, C.CONNECTION, C.OPEN, C.CONNECTION] \
+                     | [C.OPEN, C.CONNECTION, C.BLOCKAGE, C.CONNECTION] \
+                     | [C.BLOCKAGE, C.OPEN, C.BLOCKAGE, C.CONNECTION] \
+                     | [C.BLOCKAGE, C.CONNECTION, C.BLOCKAGE, C.OPEN] \
+                     | [C.BLOCKAGE, C.OPEN, C.BLOCKAGE, C.OPEN]:
+                    new_board[p] = C.F
                     continue
-                case [Connector.BLOCKAGE, Connector.BLOCKAGE, Connector.CONNECTION, Connector.CONNECTION] \
-                     | [Connector.OPEN, Connector.OPEN, Connector.CONNECTION, Connector.CONNECTION] \
-                     | [Connector.BLOCKAGE, Connector.OPEN, Connector.CONNECTION, Connector.CONNECTION] \
-                     | [Connector.OPEN, Connector.BLOCKAGE, Connector.CONNECTION, Connector.CONNECTION] \
-                     | [Connector.BLOCKAGE, Connector.BLOCKAGE, Connector.OPEN, Connector.CONNECTION] \
-                     | [Connector.BLOCKAGE, Connector.BLOCKAGE, Connector.CONNECTION, Connector.OPEN] \
-                     | [Connector.BLOCKAGE, Connector.BLOCKAGE, Connector.OPEN, Connector.OPEN]:
-                    new_board[p] = Connector.I7
+                case [C.BLOCKAGE, C.BLOCKAGE, C.CONNECTION, C.CONNECTION] \
+                     | [C.OPEN, C.OPEN, C.CONNECTION, C.CONNECTION] \
+                     | [C.BLOCKAGE, C.OPEN, C.CONNECTION, C.CONNECTION] \
+                     | [C.OPEN, C.BLOCKAGE, C.CONNECTION, C.CONNECTION] \
+                     | [C.BLOCKAGE, C.BLOCKAGE, C.OPEN, C.CONNECTION] \
+                     | [C.BLOCKAGE, C.BLOCKAGE, C.CONNECTION, C.OPEN] \
+                     | [C.BLOCKAGE, C.BLOCKAGE, C.OPEN, C.OPEN]:
+                    new_board[p] = C.I7
                     continue
                 case _:
-                    new_board[p] = Connector.OPEN
+                    new_board[p] = C.OPEN
                     continue
     return new_board
 
 
-def get_minimised_news_neighbors(board: dict[Point, Connector], p: Point, points) -> list[
+def get_minimised_news_neighbors(board: dict[Point, C], p: Point, points) -> list[
     Any]:
     news_neighbors = p.points_in_directions(
         [Direction.N, Direction.E, Direction.W, Direction.S])
-    news_connectors = [board[n] if n in points else Connector.BLOCKAGE
+    news_connectors = [board[n] if n in points else C.BLOCKAGE
                        for n in news_neighbors]
 
     minimised_news_connectors = []
@@ -161,41 +161,41 @@ def get_minimised_news_neighbors(board: dict[Point, Connector], p: Point, points
                     news_connectors):
         match d:
             case Direction.N:
-                if n in [Connector.HORIZONTAL, Connector.J, Connector.L,
-                         Connector.BLOCKAGE]:
-                    minimised_news_connectors.append(Connector.BLOCKAGE)
-                elif n == Connector.OPEN:
-                    minimised_news_connectors.append(Connector.OPEN)
+                if n in [C.HORIZONTAL, C.J, C.L,
+                         C.BLOCKAGE]:
+                    minimised_news_connectors.append(C.BLOCKAGE)
+                elif n == C.OPEN:
+                    minimised_news_connectors.append(C.OPEN)
                 else:
-                    minimised_news_connectors.append(Connector.CONNECTION)
+                    minimised_news_connectors.append(C.CONNECTION)
             case Direction.E:
-                if n in [Connector.VERTICAL, Connector.F, Connector.L,
-                         Connector.BLOCKAGE]:
-                    minimised_news_connectors.append(Connector.BLOCKAGE)
-                elif n == Connector.OPEN:
-                    minimised_news_connectors.append(Connector.OPEN)
+                if n in [C.VERTICAL, C.F, C.L,
+                         C.BLOCKAGE]:
+                    minimised_news_connectors.append(C.BLOCKAGE)
+                elif n == C.OPEN:
+                    minimised_news_connectors.append(C.OPEN)
                 else:
-                    minimised_news_connectors.append(Connector.CONNECTION)
+                    minimised_news_connectors.append(C.CONNECTION)
             case Direction.W:
-                if n in [Connector.VERTICAL, Connector.I7, Connector.J,
-                         Connector.BLOCKAGE]:
-                    minimised_news_connectors.append(Connector.BLOCKAGE)
-                elif n == Connector.OPEN:
-                    minimised_news_connectors.append(Connector.OPEN)
+                if n in [C.VERTICAL, C.I7, C.J,
+                         C.BLOCKAGE]:
+                    minimised_news_connectors.append(C.BLOCKAGE)
+                elif n == C.OPEN:
+                    minimised_news_connectors.append(C.OPEN)
                 else:
-                    minimised_news_connectors.append(Connector.CONNECTION)
+                    minimised_news_connectors.append(C.CONNECTION)
             case Direction.S:
-                if n in [Connector.HORIZONTAL, Connector.F, Connector.I7,
-                         Connector.BLOCKAGE]:
-                    minimised_news_connectors.append(Connector.BLOCKAGE)
-                elif n == Connector.OPEN:
-                    minimised_news_connectors.append(Connector.OPEN)
+                if n in [C.HORIZONTAL, C.F, C.I7,
+                         C.BLOCKAGE]:
+                    minimised_news_connectors.append(C.BLOCKAGE)
+                elif n == C.OPEN:
+                    minimised_news_connectors.append(C.OPEN)
                 else:
-                    minimised_news_connectors.append(Connector.CONNECTION)
+                    minimised_news_connectors.append(C.CONNECTION)
     return minimised_news_connectors
 
 
-def visualise_board(board: dict[Point, Connector]) -> str:
+def visualise_board(board: dict[Point, C]) -> str:
     min_x = min(p.x for p in board.keys())
     max_x = max(p.x for p in board.keys())
     min_y = min(p.y for p in board.keys())
@@ -207,31 +207,31 @@ def visualise_board(board: dict[Point, Connector]) -> str:
             p = Point(i, j)
             connector = board.get(p, 999)
             match connector:
-                case Connector.BLOCKAGE:
+                case C.BLOCKAGE:
                     line += '#'
-                case Connector.OPEN:
+                case C.OPEN:
                     line += '.'
-                case Connector.HORIZONTAL:
+                case C.HORIZONTAL:
                     line += '-'
-                case Connector.VERTICAL:
+                case C.VERTICAL:
                     line += '|'
-                case Connector.F:
+                case C.F:
                     line += 'F'
-                case Connector.L:
+                case C.L:
                     line += 'L'
-                case Connector.J:
+                case C.J:
                     line += 'J'
-                case Connector.I7:
+                case C.I7:
                     line += '7'
-                case Connector.I:
+                case C.I:
                     line += 'I'
-                case Connector.E:
+                case C.E:
                     line += 'E'
-                case Connector.I3:
+                case C.I3:
                     line += '3'
-                case Connector.X:
+                case C.X:
                     line += '+'
-                case Connector.T:
+                case C.T:
                     line += 'T'
                 case 999:
                     line += '?'
@@ -239,17 +239,19 @@ def visualise_board(board: dict[Point, Connector]) -> str:
                     raise ValueError(f'Unknown character: {p.id}')
         lines.append(line)
     field = '\n'.join(lines)
-    img = pbc.string_to_image(field, value_colors={'*': (255, 255, 255),
-                                                   '#': (0, 0, 0),
-                                                   '-': AOC_BLUE_RGB,
-                                                   '|': AOC_BLUE_RGB,
-                                                   '7': AOC_BLUE_RGB,
-                                                   'F': AOC_BLUE_RGB,
-                                                   'L': AOC_BLUE_RGB,
-                                                   'J': AOC_BLUE_RGB},
-                              render_style=pbc.RenderStyle.COLORED_CELLS_WITH_BACKGROUND_TEXT,
-                              background_color='gray')
-    pbc.save_image(img, './dataviz/day09_part1_board.png')
+    #img = pbc.string_to_image(field, value_colors={'*': (255, 255, 255),
+    #                                               '#': (0, 0, 0),
+    #                                               '-': AOC_BLUE_RGB,
+    #                                               '|': AOC_BLUE_RGB,
+    #                                               '7': AOC_BLUE_RGB,
+    #                                               'F': AOC_BLUE_RGB,
+    #                                               'L': AOC_BLUE_RGB,
+    #                                               'J': AOC_BLUE_RGB},
+    #                          
+    #                          
+    # render_style=pbc.RenderStyle.COLORED_CELLS_WITH_BACKGROUND_TEXT,
+    #                          background_color='gray')
+    # pbc.save_image(img, './dataviz/day09_part1_board.png')
     return field
 
 
@@ -258,8 +260,8 @@ def part1(input_: InputType) -> int:
     return board_cost(repair_board(data))
 
 
-def identify_open_clusters(board: dict[Point, Connector]) -> list[set[Point]]:
-    open_points = {p for p, c in board.items() if c == Connector.OPEN}
+def identify_open_clusters(board: dict[Point, C]) -> list[set[Point]]:
+    open_points = {p for p, c in board.items() if c == C.OPEN}
     clusters = []
     while open_points:
         cluster = set()
@@ -275,21 +277,90 @@ def identify_open_clusters(board: dict[Point, Connector]) -> list[set[Point]]:
     return clusters
 
 
-def identify_connections_into_clusters(board: dict[Point, Connector], clusters: list[set[Point]]) -> dict[int, set[Point]]:
-    cluster_connections = {}
-    board_points = set(board.keys())
+def identify_connections_into_clusters(
+    board: dict[Point, C],
+    clusters: list[set[Point]],
+) -> dict[int, set[tuple[Point, Direction]]]:
+    directions = [Direction.N, Direction.E, Direction.W, Direction.S]
+    opposite = {
+        Direction.N: Direction.S,
+        Direction.E: Direction.W,
+        Direction.W: Direction.E,
+        Direction.S: Direction.N,
+    }
+    connections = {}
+
     for cluster_id, cluster in enumerate(clusters):
-        connections = []
+        ports = set()
         for p in cluster:
-            ns = get_minimised_news_neighbors(board, p, board_points)
-            for n in ns:
-                if n == Connector.CONNECTION:
-                    connections.append(n)
-        cluster_connections[cluster_id] = connections
-    return cluster_connections
+            for direction in directions:
+                neighbor = p.point_in_direction(direction)
+                if neighbor in cluster:
+                    continue
+
+                connector = board.get(neighbor, C.BLOCKAGE)
+                if connector in (C.OPEN, C.BLOCKAGE):
+                    continue
+                if opposite[direction] in get_connection_directions(connector):
+                    ports.add((p, direction))
+
+        connections[cluster_id] = ports
+
+    return connections
 
 
-def repair_board(data: list[str]) -> dict[Point, Connector]:
+def identify_cluster_boundary_links(
+    board: dict[Point, C],
+    cluster: set[Point],
+    ports: set[tuple[Point, Direction]],
+) -> tuple[frozenset[tuple[Point, Direction]], ...]:
+    """Return the boundary ports connected through each cluster component."""
+    opposite = {
+        Direction.N: Direction.S,
+        Direction.E: Direction.W,
+        Direction.W: Direction.E,
+        Direction.S: Direction.N,
+    }
+    unvisited = set(cluster)
+    links = []
+
+    while unvisited:
+        start = unvisited.pop()
+        component = {start}
+        to_visit = [start]
+        component_ports = set()
+
+        while to_visit:
+            p = to_visit.pop()
+            connector = board[p]
+            connector_directions = get_connection_directions(connector)
+
+            for port_point, direction in ports:
+                if port_point == p and direction in connector_directions:
+                    component_ports.add((port_point, direction))
+
+            for direction in connector_directions:
+                neighbor = p.point_in_direction(direction)
+                if neighbor not in unvisited or neighbor not in cluster:
+                    continue
+                neighbor_directions = get_connection_directions(board[neighbor])
+                if opposite[direction] in neighbor_directions:
+                    unvisited.remove(neighbor)
+                    component.add(neighbor)
+                    to_visit.append(neighbor)
+
+        links.append(frozenset(component_ports))
+
+    return tuple(sorted(
+        links,
+        key=lambda group: tuple(sorted(
+            (point.x, point.y, direction.value)
+            for point, direction in group
+        )),
+    ))
+
+
+def repair_board(data: list[str]) -> dict[Point, C]:
     board = build_board(data)
     new_board = infer_board_connectors(board)
     while new_board != board:
@@ -298,47 +369,143 @@ def repair_board(data: list[str]) -> dict[Point, Connector]:
     return new_board
 
 
-def populate_possible_connectors(board: dict[Point, Connector]) -> dict[Point, set[Connector]]:
-    possible_connectors = {}
+def populate_possible_connectors(board: dict[Point, C]) -> dict[Point, set[C]]:
+    possible_connectors: dict[Point, set[C]] = {}
     points = set(board.keys())
     for p, connector in board.items():
-        if connector != Connector.OPEN:
+        if connector != C.OPEN:
             continue
-        minimised_news_connectors = get_minimised_news_neighbors(board, p, points)
-        possible_connectors[p] = set()
-        match minimised_news_connectors:
-            case [Connector.BLOCKAGE, Connector.OPEN, Connector.OPEN, Connector.CONNECTION]:
-                possible_connectors[p].extend([Connector.F, Connector.I7])
-            case [Connector.BLOCKAGE, Connector.OPEN, Connector.CONNECTION, Connector.OPEN]:
-                possible_connectors[p].extend([Connector.HORIZONTAL, Connector.I7])
-            case [Connector.BLOCKAGE, Connector.CONNECTION, Connector.OPEN, Connector.OPEN]:
-                possible_connectors[p].extend([Connector.HORIZONTAL, Connector.F])
-            # When the block is N/E/W/S there can be 2 connections, so we can
-            # have 2 possible connectors and 3 orientations. For example, if
-            # the block is N/E/W/S, we can have a L or J connector, and we can
-            # rotate it 3 times to get the other orientations.
-            # need to do this for the rest
-
-            case [Connector.OPEN, Connector.BLOCKAGE, Connector.OPEN, Connector.CONNECTION]:
-                possible_connectors[p].extend([Connector.VERTICAL, Connector.I7])
-            case [Connector.CONNECTION, Connector.OPEN, Connector.OPEN, Connector.CONNECTION]:
-                possible_connectors[p].extend([Connector.L, Connector.J])
+        neighbors = get_minimised_news_neighbors(board, p, points)
+        possible_connectors[p] = {
+            candidate
+            for candidate in (
+                C.HORIZONTAL, C.VERTICAL, C.F, C.L, C.J, C.I7
+            )
+            if all(
+                (neighbor != C.CONNECTION
+                 or direction in get_connection_directions(candidate))
+                and (neighbor != C.BLOCKAGE
+                     or direction not in get_connection_directions(candidate))
+                for direction, neighbor in zip(
+                    [Direction.N, Direction.E, Direction.W, Direction.S],
+                    neighbors,
+                )
+            )
+        }
     return possible_connectors
 
 
+def get_connection_directions(connector: C) -> list[Direction]:
+    match connector:
+        case C.HORIZONTAL:
+            return [Direction.E, Direction.W]
+        case C.VERTICAL:
+            return [Direction.N, Direction.S]
+        case C.F:
+            return [Direction.S, Direction.E]
+        case C.L:
+            return [Direction.N, Direction.E]
+        case C.J:
+            return [Direction.N, Direction.W]
+        case C.I7:
+            return [Direction.S, Direction.W]
+        case _:
+            raise ValueError(f'Unknown connector: {connector}')
+
+
+def count_continuous_pipes(board: dict[Point, C]) -> list[set[Point]]:
+    unvisited = {p for p, c in board.items() if c not in [C.OPEN,
+                                                          C.BLOCKAGE]}
+    continuous_pipes = []
+    while unvisited:
+        start = unvisited.pop()
+        pipe = {start}
+        stack = [start]
+
+        while stack:
+            p = stack.pop()
+            neighbors = p.points_in_directions(
+                get_connection_directions(board[p])
+            )
+            for neighbor in neighbors:
+                if neighbor in unvisited:
+                    unvisited.remove(neighbor)
+                    pipe.add(neighbor)
+                    stack.append(neighbor)
+        continuous_pipes.append(pipe)
+    return continuous_pipes
+
+
+def search(board: dict[Point, C]) -> dict[Point, C] | None:
+    while True:
+        options = populate_possible_connectors(board)
+        if any(not choices for choices in options.values()):
+            return None
+        if not options:
+            return board if len(count_continuous_pipes(board)) == 1 else None
+
+        forced = next(
+            ((p, choices) for p, choices in options.items()
+             if len(choices) == 1),
+            None,
+        )
+        if forced is None:
+            break
+        p, choices = forced
+        board[p] = next(iter(choices))
+
+    p = min(options, key=lambda point: len(options[point]))
+    for connector in options[p]:
+        branch = board.copy()
+        branch[p] = connector
+        result = search(branch)
+        if result is not None:
+            return result
+
+    return None
+
+
+def deduce_board(board: dict[Point, C]) -> dict[Point, C] | None:
+    board = board.copy()
+    while True:
+        options = populate_possible_connectors(board)
+        if any(not choices for choices in options.values()):
+            return None
+
+        forced = {
+            p: next(iter(choices))
+            for p, choices in options.items()
+            if len(choices) == 1
+        }
+        if not forced:
+            return board
+
+        board.update(forced)
+
+        
 def part2(input_: InputType) -> int:
     data = parse_file(input_)
     board = repair_board(data)
-    clusters = identify_open_clusters(board)
-    print(f'Identified {len(clusters)} open clusters.')
+    #pipes = count_continuous_pipes(board)
+    print(visualise_board(board))
+    connections = identify_connections_into_clusters(board, identify_open_clusters(board))
+    for c in connections:
+        print(f'Cluster {c} has {len(connections[c])} connections: {connections[c]}')
+    #possible_connectors = populate_possible_connectors(board)
+    new = search(board)
+    if new is None:
+        print('No solution found.')
+
+    #clusters = identify_open_clusters(board)
+    #print(f'Identified {len(clusters)} open clusters.')
     #cluster_connections = identify_connections_into_clusters(board, clusters)
     #for cluster_id, connections in cluster_connections.items():
     #    print(f'Cluster {cluster_id} has {len(connections)} connections: {connections}')
     #new_board = populate_additional_connectors(board)
     #print(visualise_board(board))
-    return 0
+    return board_cost(new)
 
 
 if __name__ == "__main__":
     #print(f'Part 1: {part1(InputType.INPUT)}')
-    print(f'Part 2: {part2(InputType.EXAMPLE2)}')
+    print(f'Part 2: {part2(InputType.EXAMPLE4)}')
