@@ -226,6 +226,10 @@ class Point:
                 return Point(self.x, self.y+1)
             case _:
                 raise ValueError
+    
+    def points_in_directions(self, directions: list[Direction]) -> list[
+        'Point']:
+        return [self.point_in_direction(direction) for direction in directions]
 
     @property
     def size(self):
