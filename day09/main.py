@@ -1,6 +1,6 @@
 from typing import Any
 
-from aoc import InputType, parse_file, Point, Direction, AOC_BLUE_RGB
+from aoc import InputType, parse_file, Point, Direction, AOC_BLUE_RGB, timer, TimeUnit
 from enum import IntEnum
 import paintbychar as pbc
 
@@ -482,15 +482,16 @@ def deduce_board(board: dict[Point, C]) -> dict[Point, C] | None:
 
         board.update(forced)
 
-        
+
+@timer(TimeUnit.min)
 def part2(input_: InputType) -> int:
     data = parse_file(input_)
     board = repair_board(data)
     #pipes = count_continuous_pipes(board)
-    print(visualise_board(board))
-    connections = identify_connections_into_clusters(board, identify_open_clusters(board))
-    for c in connections:
-        print(f'Cluster {c} has {len(connections[c])} connections: {connections[c]}')
+    #print(visualise_board(board))
+    #connections = identify_connections_into_clusters(board, identify_open_clusters(board))
+    #for c in connections:
+    #    print(f'Cluster {c} has {len(connections[c])} connections: {connections[c]}')
     #possible_connectors = populate_possible_connectors(board)
     new = search(board)
     if new is None:
@@ -507,5 +508,5 @@ def part2(input_: InputType) -> int:
 
 
 if __name__ == "__main__":
-    #print(f'Part 1: {part1(InputType.INPUT)}')
-    print(f'Part 2: {part2(InputType.EXAMPLE4)}')
+    print(f'Part 1: {part1(InputType.INPUT)}')
+    print(f'Part 2: {part2(InputType.INPUT)}')

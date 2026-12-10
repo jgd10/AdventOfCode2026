@@ -12,6 +12,9 @@ from itertools import chain, product
 from typing import Iterable, Any
 from pyvis.network import Network as PVNetwork
 import networkx as nx
+from functools import wraps
+from time import perf_counter
+from collections import defaultdict
 
 
 AOC_BLUE_RGB = (15, 15, 35)
@@ -229,9 +232,6 @@ class Point:
     
     def points_in_directions(self, directions: list[Direction]) -> list[
         'Point']:
-        return [self.point_in_direction(direction) for direction in directions]
-
-    def points_in_directions(self, directions: Iterable[Direction]) -> list['Point']:
         return [self.point_in_direction(direction) for direction in directions]
 
     def direction_of(self, other: 'Point') -> Direction:
@@ -594,3 +594,31 @@ class Vector3D:
     def from_str(cls, string):
         nums = string.split(',')
         return cls(int(nums[0]), int(nums[1]), int(nums[2]))
+
+
+stats = defaultdict(lambda: {"calls": 0, "total": 0.0})
+
+def profile(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        start = perf_counter()
+        try:
+            return func(*args, **kwargs)
+        finally:
+            elapsed = perf_counter() - start
+            stats[func.__name__]["calls"] += 1
+            stats[func.__name__]["total"] += elapsed
+
+    return wrapper
+
+
+def print_profile():
+    print(f"{'Function':<25} {'Calls':>10} {'Total (s)':>12} {'Avg (ms)':>12}")
+
+    for name, s in sorted(
+        stats.items(),
+        key=lambda x: x[1]["total"],
+        reverse=True
+    ):
+        avg = s["total"] / s["calls"] * 1000
+        print(f"{name:<25} {s['calls']:>10} {s['total']:>12.4f} {avg:>12.4f}")
