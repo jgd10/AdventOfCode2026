@@ -4,6 +4,7 @@ from aoc import InputType, parse_file, Point, Direction, AOC_BLUE_RGB, timer, Ti
     print_profile
 from enum import IntEnum
 import paintbychar as pbc
+from time import perf_counter
 
 
 class C(IntEnum):
@@ -303,7 +304,7 @@ def identify_connections_into_clusters(
                 connector = board.get(neighbor, C.BLOCKAGE)
                 if connector in (C.OPEN, C.BLOCKAGE):
                     continue
-                if opposite[direction] in get_connection_directions(connector):
+                if opposite[direction] in CONNECTION_DIRECTIONS[connector]:
                     ports.add((p, direction))
 
         connections[cluster_id] = ports
@@ -335,7 +336,7 @@ def identify_cluster_boundary_links(
         while to_visit:
             p = to_visit.pop()
             connector = board[p]
-            connector_directions = get_connection_directions(connector)
+            connector_directions = CONNECTION_DIRECTIONS[connector]
 
             for port_point, direction in ports:
                 if port_point == p and direction in connector_directions:
@@ -345,7 +346,7 @@ def identify_cluster_boundary_links(
                 neighbor = p.point_in_direction(direction)
                 if neighbor not in unvisited or neighbor not in cluster:
                     continue
-                neighbor_directions = get_connection_directions(board[neighbor])
+                neighbor_directions = CONNECTION_DIRECTIONS[board[neighbor]]
                 if opposite[direction] in neighbor_directions:
                     unvisited.remove(neighbor)
                     component.add(neighbor)
@@ -371,6 +372,33 @@ def repair_board(data: list[str]) -> dict[Point, C]:
     return new_board
 
 
+def update_possible_connectors(possible_connectors: dict[Point, set[C]], 
+                               board: dict[Point, C],
+                               points: set[Point],
+                               p: Point) -> None:
+        adjacents = [i for i in p.immediate_neighbors if i in points]
+        for n in adjacents:
+            if n == p or board[n] != C.OPEN:
+                continue
+            neighbors = get_minimised_news_neighbors(board, n, points)
+            possible_connectors[n] = {
+                candidate
+                for candidate in (
+                    C.HORIZONTAL, C.VERTICAL, C.F, C.L, C.J, C.I7
+                )
+                if all(
+                    (neighbor != C.CONNECTION
+                     or direction in CONNECTION_DIRECTIONS[candidate])
+                    and (neighbor != C.BLOCKAGE
+                         or direction not in CONNECTION_DIRECTIONS[candidate])
+                    for direction, neighbor in zip(
+                        [Direction.N, Direction.E, Direction.W, Direction.S],
+                        neighbors,
+                    )
+                )
+            }
+        
+
 def populate_possible_connectors(board: dict[Point, C]) -> dict[Point, set[C]]:
     possible_connectors: dict[Point, set[C]] = {}
     points = set(board.keys())
@@ -385,9 +413,9 @@ def populate_possible_connectors(board: dict[Point, C]) -> dict[Point, set[C]]:
             )
             if all(
                 (neighbor != C.CONNECTION
-                 or direction in get_connection_directions(candidate))
+                 or direction in CONNECTION_DIRECTIONS[candidate])
                 and (neighbor != C.BLOCKAGE
-                     or direction not in get_connection_directions(candidate))
+                     or direction not in CONNECTION_DIRECTIONS[candidate])
                 for direction, neighbor in zip(
                     [Direction.N, Direction.E, Direction.W, Direction.S],
                     neighbors,
@@ -397,22 +425,14 @@ def populate_possible_connectors(board: dict[Point, C]) -> dict[Point, set[C]]:
     return possible_connectors
 
 
-def get_connection_directions(connector: C) -> list[Direction]:
-    match connector:
-        case C.HORIZONTAL:
-            return [Direction.E, Direction.W]
-        case C.VERTICAL:
-            return [Direction.N, Direction.S]
-        case C.F:
-            return [Direction.S, Direction.E]
-        case C.L:
-            return [Direction.N, Direction.E]
-        case C.J:
-            return [Direction.N, Direction.W]
-        case C.I7:
-            return [Direction.S, Direction.W]
-        case _:
-            raise ValueError(f'Unknown connector: {connector}')
+CONNECTION_DIRECTIONS = {
+    C.HORIZONTAL: [Direction.E, Direction.W],
+    C.VERTICAL: [Direction.N, Direction.S],
+    C.F: [Direction.S, Direction.E],
+    C.L: [Direction.N, Direction.E],
+    C.J: [Direction.N, Direction.W],
+    C.I7: [Direction.S, Direction.W]}
+
 
 
 def count_continuous_pipes(board: dict[Point, C]) -> list[set[Point]]:
@@ -427,7 +447,7 @@ def count_continuous_pipes(board: dict[Point, C]) -> list[set[Point]]:
         while stack:
             p = stack.pop()
             neighbors = p.points_in_directions(
-                get_connection_directions(board[p])
+                CONNECTION_DIRECTIONS[board[p]]
             )
             for neighbor in neighbors:
                 if neighbor in unvisited:
@@ -435,43 +455,109 @@ def count_continuous_pipes(board: dict[Point, C]) -> list[set[Point]]:
                     pipe.add(neighbor)
                     stack.append(neighbor)
         continuous_pipes.append(pipe)
+        if len(continuous_pipes) > 1:
+            break
     return continuous_pipes
 
 
-def search(board: dict[Point, C], trail: list[tuple[Point, C]]) -> dict[Point, C] | None:
+class SearchProgress:
+    def __init__(self, report_every: int = 1000):
+        self.started_at = perf_counter()
+        self.report_every = report_every
+        self.nodes = 0
+        self.max_depth = 0
+
+    def visit(self, depth: int, remaining: int) -> None:
+        self.nodes += 1
+        self.max_depth = max(self.max_depth, depth)
+        if self.nodes % self.report_every == 0:
+            elapsed = perf_counter() - self.started_at
+            print(
+                f"Search: {self.nodes:,} nodes, {elapsed:.1f}s elapsed, "
+                f"{self.nodes / elapsed:,.1f} nodes/s, depth {depth}, "
+                f"{remaining:,} cells undecided",
+                flush=True,
+            )
+
+    def finish(self) -> None:
+        elapsed = perf_counter() - self.started_at
+        print(
+            f"Search finished: {self.nodes:,} nodes, {elapsed:.1f}s, "
+            f"{self.nodes / elapsed:,.1f} nodes/s, max depth {self.max_depth}",
+            flush=True,
+        )
+
+
+def is_closed(board: dict[Point, C], pipe: set[Point]) -> bool:
+    """Check if a continuous pipe is closed (forms a loop)."""
+    for p in pipe:
+        connector = board[p]
+        directions = CONNECTION_DIRECTIONS[connector]
+        for direction in directions:
+            neighbor = p.point_in_direction(direction)
+            if neighbor not in pipe:
+                return False
+    return True
+
+
+def search(board: dict[Point, C], trail: list[tuple[Point, C]],
+           possible_connectors: dict[Point, set[C]],
+           progress: SearchProgress, depth: int = 0) -> (
+        dict[Point, C] | None):
+    progress.visit(depth, len(possible_connectors))
+    points = set(board.keys())
     while True:
-        options = populate_possible_connectors(board)
-        if any(not choices for choices in options.values()):
+        if any(not choices for choices in possible_connectors.values()):
             return None
-        if not options:
-            return board if len(count_continuous_pipes(board)) == 1 else None
+        pipes = count_continuous_pipes(board)
+        if not possible_connectors:
+            return board if len(pipes) == 1 and is_closed(board, pipes[0]) else None
+        for pipe in pipes:
+            if is_closed(board, pipe):
+                return None
 
-        forced = {p: next(iter(choices)) for p, choices in options.items() if len(choices) == 1}
-        if not forced:
+        forced_point = next(
+            (point for point, choices in possible_connectors.items()
+             if len(choices) == 1),
+            None,
+        )
+        if forced_point is None:
             break
-        for p, v in forced.items():
-            assign(board, trail, p, v)
+        connector = next(iter(possible_connectors[forced_point]))
+        assign(board, trail, forced_point, connector)
+        possible_connectors.pop(forced_point)
+        update_possible_connectors(possible_connectors, board, points, forced_point)
+        
+    p = min(possible_connectors, key=lambda point: len(possible_connectors[point]))
+    for connector in possible_connectors[p]:
+        mark = len(trail)  # checkpoint
+        # Copy the dictionary and every set so propagation in this branch
+        # cannot change the domains that the other guesses will use.
+        branch_domains = {
+            p: choices.copy()
+            for p, choices in possible_connectors.items()
+        }
 
-    p = min(options, key=lambda point: len(options[point]))
-    for connector in options[p]:
-        mark = len(trail)              # checkpoint
         assign(board, trail, p, connector)
-        result = search(board, trail)
+        branch_domains.pop(p)
+        update_possible_connectors(branch_domains, board, points, p)
+        
+        result = search(board, trail, branch_domains, progress, depth + 1)
         if result is not None:
             return result
+        
         undo(board, trail, mark)       # full rollback of this branch
     return None
 
 
-@profile
-def assign(board: dict[Point, C], trail: list[tuple[Point, C]], p: Point, value: C) -> None:
+def assign(board: dict[Point, C], trail: list[tuple[Point, C]], p: Point, 
+           value: C) -> None:
     if board[p] == value:
         return
     trail.append((p, board[p]))   # log old value once per write
     board[p] = value
 
 
-@profile
 def undo(board: dict[Point, C], trail: list[tuple[Point, C]], mark: int) -> None:
     while len(trail) > mark:
         p, old = trail.pop()
@@ -496,7 +582,7 @@ def deduce_board(board: dict[Point, C]) -> dict[Point, C] | None:
         board.update(forced)
 
 
-@profile
+@timer()
 def part2(input_: InputType) -> int:
     data = parse_file(input_)
     board = repair_board(data)
@@ -507,21 +593,15 @@ def part2(input_: InputType) -> int:
     #    print(f'Cluster {c} has {len(connections[c])} connections: {connections[c]}')
     #possible_connectors = populate_possible_connectors(board)
     trail = []
-    new = search(board, trail)
+    possible_connectors = populate_possible_connectors(board)
+    progress = SearchProgress()
+    new = search(board, trail, possible_connectors, progress)
+    progress.finish()
     if new is None:
         print('No solution found.')
-
-    #clusters = identify_open_clusters(board)
-    #print(f'Identified {len(clusters)} open clusters.')
-    #cluster_connections = identify_connections_into_clusters(board, clusters)
-    #for cluster_id, connections in cluster_connections.items():
-    #    print(f'Cluster {cluster_id} has {len(connections)} connections: {connections}')
-    #new_board = populate_additional_connectors(board)
-    #print(visualise_board(board))
     return board_cost(new)
 
 
 if __name__ == "__main__":
-    print(f'Part 1: {part1(InputType.INPUT)}')
+    #print(f'Part 1: {part1(InputType.INPUT)}')
     print(f'Part 2: {part2(InputType.INPUT)}')
-    print_profile()
