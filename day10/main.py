@@ -1,10 +1,11 @@
-import functools
+import heapq
 
 from aoc import InputType, parse_file, Point, Direction, timer, profile, print_profile, \
     TimeUnit
 from enum import StrEnum
 import math
 from collections import deque
+from itertools import count
 
 class Tile(StrEnum):
     PATH = '.'
@@ -69,7 +70,6 @@ def direction_neighbour_sets(point_set: frozenset[Point], valid_points: frozense
     return [frozenset(north_neighbor_set), frozenset(east_neighbor_set), frozenset(west_neighbor_set), frozenset(south_neighbor_set)]
 
 
-@profile
 def steps_for_robots_to_shelters(mazes: list[dict[Point, Tile]]) -> int:
     robots, shelters, valid_points = get_mazes(mazes)
     distances = {robots: 0}
@@ -151,7 +151,6 @@ def find_all_neighbours(full_map: dict[Point, Tile]) -> dict[Point, list[Point]]
         neighbors[p] = [p1 if full_map[p1] in valid_tiles else p for p1 in p.immediate_neighbors]
     return neighbors
 
-@timer()
 def bfs2(start, end, step):
     distances = {start: 0}
     to_visit = deque([start])
@@ -167,6 +166,45 @@ def bfs2(start, end, step):
     return distances[end] if end in distances else -1
 
 
+def distances_to_shelters(shelters, step, valid_points):
+    dist = [999999] * len(valid_points)
+    queue = deque(shelters)
+    for s in shelters:
+        dist[s] = 0
+    while queue:
+        current = queue.popleft()
+        for table in step:
+            nxt = table[current]
+            if dist[nxt] == 999999:
+                dist[nxt] = dist[current] + 1
+                queue.append(nxt)
+    return dist
+
+
+def h(state, dist):
+    return max(dist[i] for i in state)
+
+
+def astar(start, end, step, valid_points):
+    dist = distances_to_shelters(end, step, valid_points)
+    tiebreak = count()
+    best = {start: 0}
+    heap = [(h(start, dist), next(tiebreak), 0, start)]
+    while heap:
+        f, _, g, current = heapq.heappop(heap)
+        if current == end:
+            return g
+        if g > best[current]:
+            continue
+        for nxt in neighbours(current, step):
+            new_g = g + 1
+            if new_g < best.get(nxt, 999999):
+                best[nxt] = new_g
+                heapq.heappush(heap, (new_g + h(nxt, dist), next(tiebreak), new_g, nxt))
+    return -1
+
+
+@timer()
 def part2_but_fast(input_: InputType) -> int:
     robot_regions, full_map = parse_data(input_)
     valid_points = frozenset(
@@ -182,18 +220,13 @@ def part2_but_fast(input_: InputType) -> int:
         step.append(table)
 
     distances = []
-    count = 0
     for key, mazes in robot_regions.items():
-        if count == 1:
-            break
         robot_points = [p for maze in mazes for p in maze if full_map[p] == Tile.ROBOT]
         shelter_points = [p for maze in mazes for p in maze if full_map[p] == Tile.SHELTER]
         robots   = frozenset(cell_ids[p] for p in robot_points)
         shelters = frozenset(cell_ids[p] for p in shelter_points)
-        region_steps = bfs2(robots, shelters, step)
-        print(region_steps)
+        region_steps = astar(robots, shelters, step, valid_points)
         distances.append(region_steps)
-        count += 1
 
     return math.prod(distances)
 
@@ -214,6 +247,5 @@ def part2(input_: InputType) -> int:
 
 
 if __name__ == "__main__":
-    #print(f'Part 1: {part1(InputType.INPUT)}')
+    print(f'Part 1: {part1(InputType.INPUT)}')
     print(f'Part 2: {part2_but_fast(InputType.INPUT)}')
-    print_profile()

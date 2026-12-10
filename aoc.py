@@ -596,7 +596,7 @@ class Vector3D:
         return cls(int(nums[0]), int(nums[1]), int(nums[2]))
 
 
-stats = defaultdict(lambda: {"calls": 0, "total": 0.0})
+stats = defaultdict(lambda: {"calls": 0, "total": 0.0, "runs": []})
 
 def profile(func):
     @wraps(func)
@@ -608,7 +608,7 @@ def profile(func):
             elapsed = perf_counter() - start
             stats[func.__name__]["calls"] += 1
             stats[func.__name__]["total"] += elapsed
-
+            #stats[func.__name__]["runs"].append(elapsed)
     return wrapper
 
 
@@ -622,3 +622,5 @@ def print_profile():
     ):
         avg = s["total"] / s["calls"] * 1000
         print(f"{name:<25} {s['calls']:>10} {s['total']:>12.4f} {avg:>12.4f}")
+        for i, run in enumerate(s["runs"], 1):
+            print(f"    Run {i}: {run:.4f} s")

@@ -1,6 +1,7 @@
 from typing import Any
 
-from aoc import InputType, parse_file, Point, Direction, AOC_BLUE_RGB, timer, TimeUnit
+from aoc import InputType, parse_file, Point, Direction, AOC_BLUE_RGB, timer, TimeUnit, profile, \
+    print_profile
 from enum import IntEnum
 import paintbychar as pbc
 
@@ -255,6 +256,7 @@ def visualise_board(board: dict[Point, C]) -> str:
     return field
 
 
+@profile
 def part1(input_: InputType) -> int:
     data = parse_file(input_)
     return board_cost(repair_board(data))
@@ -436,7 +438,7 @@ def count_continuous_pipes(board: dict[Point, C]) -> list[set[Point]]:
     return continuous_pipes
 
 
-def search(board: dict[Point, C]) -> dict[Point, C] | None:
+def search(board: dict[Point, C], trail: list[tuple[Point, C]]) -> dict[Point, C] | None:
     while True:
         options = populate_possible_connectors(board)
         if any(not choices for choices in options.values()):
@@ -444,25 +446,36 @@ def search(board: dict[Point, C]) -> dict[Point, C] | None:
         if not options:
             return board if len(count_continuous_pipes(board)) == 1 else None
 
-        forced = next(
-            ((p, choices) for p, choices in options.items()
-             if len(choices) == 1),
-            None,
-        )
-        if forced is None:
+        forced = {p: next(iter(choices)) for p, choices in options.items() if len(choices) == 1}
+        if not forced:
             break
-        p, choices = forced
-        board[p] = next(iter(choices))
+        for p, v in forced.items():
+            assign(board, trail, p, v)
 
     p = min(options, key=lambda point: len(options[point]))
     for connector in options[p]:
-        branch = board.copy()
-        branch[p] = connector
-        result = search(branch)
+        mark = len(trail)              # checkpoint
+        assign(board, trail, p, connector)
+        result = search(board, trail)
         if result is not None:
             return result
-
+        undo(board, trail, mark)       # full rollback of this branch
     return None
+
+
+@profile
+def assign(board: dict[Point, C], trail: list[tuple[Point, C]], p: Point, value: C) -> None:
+    if board[p] == value:
+        return
+    trail.append((p, board[p]))   # log old value once per write
+    board[p] = value
+
+
+@profile
+def undo(board: dict[Point, C], trail: list[tuple[Point, C]], mark: int) -> None:
+    while len(trail) > mark:
+        p, old = trail.pop()
+        board[p] = old
 
 
 def deduce_board(board: dict[Point, C]) -> dict[Point, C] | None:
@@ -483,7 +496,7 @@ def deduce_board(board: dict[Point, C]) -> dict[Point, C] | None:
         board.update(forced)
 
 
-@timer(TimeUnit.min)
+@profile
 def part2(input_: InputType) -> int:
     data = parse_file(input_)
     board = repair_board(data)
@@ -493,7 +506,8 @@ def part2(input_: InputType) -> int:
     #for c in connections:
     #    print(f'Cluster {c} has {len(connections[c])} connections: {connections[c]}')
     #possible_connectors = populate_possible_connectors(board)
-    new = search(board)
+    trail = []
+    new = search(board, trail)
     if new is None:
         print('No solution found.')
 
@@ -510,3 +524,4 @@ def part2(input_: InputType) -> int:
 if __name__ == "__main__":
     print(f'Part 1: {part1(InputType.INPUT)}')
     print(f'Part 2: {part2(InputType.INPUT)}')
+    print_profile()
