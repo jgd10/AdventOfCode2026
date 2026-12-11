@@ -526,14 +526,25 @@ class Interval:
     start: int
     end: int
 
+    def length(self) -> int:
+        return self.end - self.start + 1
+
     def overlaps(self,
                  other: 'Interval') -> bool:
         return self.start <= other.end and self.end >= other.start
 
+    def is_adjacent(self, other: 'Interval') -> bool:
+        return abs(self.end - other.start) == 1 or abs(self.start - other.end) == 1
+
+    def combine(self, other: 'Interval') -> 'Interval':
+        if not self.is_adjacent(other):
+            raise ValueError
+        new_start = min(self.start, other.start)
+        new_end = max(self.end, other.end)
+        return Interval(new_start, new_end)
 
     def is_in(self, value: int) -> bool:
         return self.start <= value <= self.end
-
 
     def combine_overlapping(self, other: 'Interval') -> 'Interval':
         new_start = min(self.start, other.start)
@@ -548,6 +559,9 @@ class Interval:
 class IntervalCollection:
     intervals: set[Interval]
 
+    def total_count(self) -> int:
+        return sum(interval.length() for interval in self.intervals)
+
     @property
     def count(self) -> int:
         return len(self.intervals)
@@ -561,6 +575,11 @@ class IntervalCollection:
                 new = existing.combine_overlapping(interval)
                 self.intervals.remove(existing)
                 self.intervals.add(new)
+            if existing.is_adjacent(interval):
+                overlaps = True
+                new = existing.combine(interval)
+                self.intervals.remove(existing)
+                self.intervals.add(new)
         if not overlaps:
             self.intervals.add(interval)
 
@@ -571,6 +590,16 @@ class IntervalCollection:
             if self.count == num_intervals:
                 break
             num_intervals = self.count
+
+    def consolidate_intervals_fast(self):
+        merged = []
+        for iv in sorted(self.intervals, key=lambda x: x.start):
+            if merged and iv.start <= merged[-1].end + 1:   # overlap or adjacent
+                last = merged[-1]
+                merged[-1] = Interval(last.start, max(last.end, iv.end))
+            else:
+                merged.append(iv)
+        self.intervals = set(merged)
 
     def _consolidate_intervals_once(self):
         consolidated = IntervalCollection(set())
