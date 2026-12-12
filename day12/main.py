@@ -350,28 +350,24 @@ def part1(input_: InputType) -> int:
         batch.append(line)
     ws = Workshop.from_strings(batch)
     workshops[ws.name] = ws
-    network = Network.from_workshops(workshops)
+    #network = Network.from_workshops(workshops)
     for recursion in range(8):
         print(recursion)
         next_shortest_paths = {}
         for name, ws in workshops.items():
             next_shortest_paths[name] = {}
+            network = ws.build_network_from([o for o in workshops.values() 
+                                             if o != ws])
             for dp in PAIRS.values():
                 next_shortest_paths[name][dp] = ws.shortest_path_edge_to_edge(
                     *dp, network
                 )
         for name, short_paths in next_shortest_paths.items(): 
             workshops[name]._shortest_paths = next_shortest_paths[name]
-        
+    network = workshops['T'].build_network_from([o for o in workshops.values() if o != workshops['T']])
     return workshops['T'].shortest_path_edge_to_edge(Direction.W, 
-                                                     Direction.E, network)
-
-
-def part2(input_: InputType) -> int:
-    data = parse_file(input_)
-    return 0
+                                                     Direction.E, network) - 1
 
 
 if __name__ == "__main__":
-    print(f'Part 1: {part1(InputType.EXAMPLE)}')
-    #print(f'Part 2: {part2(InputType.EXAMPLE)}')
+    print(f'Part 1: {part1(InputType.INPUT)}')
